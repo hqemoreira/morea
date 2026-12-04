@@ -11,7 +11,7 @@ Educational prototype for an EU AI Act **Article 4** literacy trail aimed at sma
 
 A dated, SHA-256-verified, exportable **Evidence Pack** (`MOREA-…` code) — educational / illustrative. About 15 minutes; progress saved in the browser.
 
-Flow: inventory → assess → literacy module (Mistral + fallback) → quiz (staff or partner/ops) → policy (optional) → pack export / verify.
+Flow: inventory → assess → literacy module (GroqCloud + static fallback) → quiz (staff or partner/ops) → policy (optional) → pack export / verify.
 
 ## Posture
 
@@ -26,8 +26,9 @@ Mulberry leaf + evidence check (Moreira / Morea heritage). No EU stars.
 ## Stack
 
 - Plain HTML / JS on Vercel (no build step)
-- Serverless functions · Mistral (`mistral-small-latest`)
+- Serverless functions · GroqCloud (`GROQ_API_KEY`, model `openai/gpt-oss-20b` via `GROQ_MODEL`)
 - Optional Neon for demo register saves
+- Env template: `.env.example` (server-only; never commit real keys)
 
 ## Docs
 

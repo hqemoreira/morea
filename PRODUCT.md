@@ -23,7 +23,7 @@ Complete the trail (inventory → assess → module → quiz → optional policy
 
 ## Constraints
 
-- Stack: plain HTML/JS + serverless; optional Neon; Mistral for module
+- Stack: plain HTML/JS + serverless; optional Neon; GroqCloud for module generation (static fallback if unavailable)
 - Live: morea-pack.vercel.app (not morea.vercel.app — third party)
 - Hiring: **secondary** to GRYPS
 - Commercial status: non-commercial educational demo

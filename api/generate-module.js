@@ -1,9 +1,13 @@
 const fs = require("fs");
 const path = require("path");
+const { chatCompletionJSON, getApiKey, LlmError } = require("./_lib/llm");
 
 const curriculum = JSON.parse(
   fs.readFileSync(path.join(__dirname, "..", "data", "fallback-curriculum.json"), "utf8")
 );
+
+const SYSTEM_PROMPT =
+  'You are an EU AI Act Article 4 literacy educator for a non-commercial educational prototype called Morea Evidence Pack. Respond only with valid JSON matching: {"title": string, "sections": [{"heading": string, "body": string}]}. Write exactly 4 sections, each 2-4 sentences, practical and specific. Never claim the reader is compliant. No sales language. Return JSON only.';
 
 function buildPrompt(sector, role, tier, track) {
   const trackLine =
@@ -46,6 +50,35 @@ function withTrackIntro(fallback, track) {
   return copy;
 }
 
+/**
+ * Validate model JSON against the Morea module contract.
+ * Requires title + exactly four sections with string heading/body.
+ * @returns {{ title: string, sections: Array<{heading: string, body: string}> } | null}
+ */
+function parseAndValidateModule(content) {
+  let parsed;
+  try {
+    parsed = JSON.parse(content);
+  } catch (_err) {
+    return null;
+  }
+
+  if (!parsed || typeof parsed !== "object") return null;
+  if (typeof parsed.title !== "string" || !parsed.title.trim()) return null;
+  if (!Array.isArray(parsed.sections) || parsed.sections.length !== 4) return null;
+
+  const sections = [];
+  for (let i = 0; i < 4; i++) {
+    const s = parsed.sections[i];
+    if (!s || typeof s !== "object") return null;
+    if (typeof s.heading !== "string" || !s.heading.trim()) return null;
+    if (typeof s.body !== "string" || !s.body.trim()) return null;
+    sections.push({ heading: s.heading.trim(), body: s.body.trim() });
+  }
+
+  return { title: parsed.title.trim(), sections: sections };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).json({ error: "Method not allowed" });
@@ -75,50 +108,40 @@ module.exports = async (req, res) => {
       : "staff";
   const fallback = withTrackIntro(curriculum[sector], track);
 
-  const apiKey = process.env.MISTRAL_API_KEY;
-  if (!apiKey) {
+  if (!getApiKey()) {
     res.status(200).json(Object.assign({}, fallback, { source: "fallback", track: track }));
     return;
   }
 
   try {
-    const response = await fetch("https://api.mistral.ai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + apiKey
-      },
-      body: JSON.stringify({
-        model: "mistral-small-latest",
-        response_format: { type: "json_object" },
-        messages: [
-          {
-            role: "system",
-            content:
-              'You are an EU AI Act Article 4 literacy educator for a non-commercial educational prototype called Morea Evidence Pack. Respond only with valid JSON matching: {"title": string, "sections": [{"heading": string, "body": string}]}. Write exactly 4 sections, each 2-4 sentences, practical and specific. Never claim the reader is compliant. No sales language.'
-          },
-          { role: "user", content: buildPrompt(sector, role, tier, track) }
-        ],
-        temperature: 0.4
-      })
+    const result = await chatCompletionJSON({
+      temperature: 0.4,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: buildPrompt(sector, role, tier, track) }
+      ]
     });
 
-    if (!response.ok) throw new Error("Mistral API error: " + response.status);
-
-    const data = await response.json();
-    const content =
-      data.choices &&
-      data.choices[0] &&
-      data.choices[0].message &&
-      data.choices[0].message.content;
-    const parsed = JSON.parse(content);
-
-    if (!parsed.title || !Array.isArray(parsed.sections) || parsed.sections.length === 0) {
-      throw new Error("Malformed Mistral response");
+    const validated = parseAndValidateModule(result.content);
+    if (!validated) {
+      throw new LlmError("Malformed module JSON", { code: "parse" });
     }
 
-    res.status(200).json(Object.assign({}, parsed, { source: "mistral", track: track }));
+    res.status(200).json(
+      Object.assign({}, validated, { source: "groq", track: track })
+    );
   } catch (err) {
+    if (err && err.name === "LlmError") {
+      console.error("[generate-module]", err.code || "provider", err.status || "");
+    } else {
+      console.error("[generate-module]", "unexpected");
+    }
     res.status(200).json(Object.assign({}, fallback, { source: "fallback", track: track }));
   }
 };
+
+// Exported for focused tests (Node require of this file still returns the handler)
+module.exports.parseAndValidateModule = parseAndValidateModule;
+module.exports.buildPrompt = buildPrompt;
+module.exports.withTrackIntro = withTrackIntro;
+module.exports.SYSTEM_PROMPT = SYSTEM_PROMPT;
