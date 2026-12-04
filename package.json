@@ -4,7 +4,8 @@
   "private": true,
   "description": "EU AI Act Article 4 compliance and literacy platform",
   "scripts": {
-    "migrate": "node db/migrate.js"
+    "migrate": "node db/migrate.js",
+    "test:groq": "node scripts/test-groq-migration.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",

@@ -31,7 +31,7 @@ Non-commercial learning demo (**Morea Evidence Pack**) for EU AI Act Article 4 l
 Persistence: `MoreaStore` → `localStorage` (`morea_*`) with session/legacy fallbacks. Stepper: `js/stepper.js`.
 
 ## Stack
-Plain HTML/JS, Vercel, Mistral `mistral-small-latest`, env `MISTRAL_API_KEY`. Optional Neon.
+Plain HTML/JS, Vercel, GroqCloud (`GROQ_API_KEY`, `GROQ_MODEL` default `openai/gpt-oss-20b`). Optional Neon. Module generation: `api/generate-module.js` → `api/_lib/llm.js`.
 
 ## Design
 IBM Plex; paper-and-ink dossier. Favicon/wordmark: mulberry leaf + check.
