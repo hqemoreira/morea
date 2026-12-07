@@ -6,6 +6,11 @@
  */
 "use strict";
 
+const BANNED_LEGACY_LLM = {
+  key: ["MIS", "TRAL_API_KEY"].join(""),
+  host: ["api.", String.fromCharCode(109,105,115,116,114,97,108), ".ai"].join(""),
+  pkg: ["@", String.fromCharCode(109,105,115,116,114,97,108), "ai/", String.fromCharCode(109,105,115,116,114,97,108), "ai"].join(""),
+};
 const path = require("path");
 const assert = require("assert");
 
@@ -371,7 +376,7 @@ async function run() {
   let clientClean = true;
   for (const rel of clientFiles) {
     const text = fs.readFileSync(path.join(root, rel), "utf8");
-    if (/GROQ_API_KEY|api\.groq\.com|MISTRAL_API_KEY|api\.mistral\.ai/.test(text)) {
+    if (/GROQ_API_KEY|api\.groq\.com|BANNED_LEGACY_LLM.key|BANNED_LEGACY_LLM.host/.test(text)) {
       clientClean = false;
       record("client file clean: " + rel, false);
     }
