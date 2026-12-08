@@ -62,90 +62,93 @@
 <script src="/js/flow-nav.js"></script>
 <script src="/js/classification.js"></script>
 <script>
-if (!MoreaStore.get("inventory")) {
-  window.location.href = "/inventory.html";
-}
-
-const form = document.getElementById("assess-form");
-const TIER_MEANING = {
-  low: "Lower illustrative exposure: AI use looks limited or well bounded in this demo. Still useful to document tools and literacy habits.",
-  moderate: "Moderate illustrative exposure: AI is part of regular work. Literacy measures and clear tool inventory matter more.",
-  elevated: "Higher illustrative exposure: AI may influence decisions about people or sit in a higher-scrutiny context. This demo is not a compliance review — treat the label as a learning signal only."
-};
-
-MOREA_QUESTIONS.forEach((q, qi) => {
-  const fieldset = document.createElement("fieldset");
-  const legend = document.createElement("legend");
-  legend.textContent = "Question " + (qi + 1) + " of " + MOREA_QUESTIONS.length;
-  fieldset.appendChild(legend);
-
-  const label = document.createElement("h3");
-  label.textContent = q.label;
-  fieldset.appendChild(label);
-
-  q.options.forEach((opt) => {
-    const row = document.createElement("label");
-    row.className = "option-row";
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = q.id;
-    input.value = opt.value;
-    input.required = true;
-    row.appendChild(input);
-    row.appendChild(document.createTextNode(opt.label));
-    fieldset.appendChild(row);
-  });
-
-  form.appendChild(fieldset);
-});
-
-const draft = MoreaStore.getJSON("intake_draft") || MoreaStore.getJSON("intake");
-if (draft && draft.answers) {
-  MOREA_QUESTIONS.forEach((q) => {
-    const val = draft.answers[q.id];
-    if (!val) return;
-    const input = form.querySelector('input[name="' + q.id + '"][value="' + val + '"]');
-    if (input) input.checked = true;
-  });
-}
-
-document.addEventListener("morea:save", function (ev) {
-  const data = new FormData(form);
-  const answers = {};
-  let any = false;
-  for (const q of MOREA_QUESTIONS) {
-    answers[q.id] = data.get(q.id);
-    if (answers[q.id]) any = true;
+(function () {
+  if (!MoreaStore.get("inventory")) {
+    window.location.href = "/inventory.html";
+    return;
   }
-  if (!any) return;
-  MoreaStore.setJSON("intake_draft", { answers: answers, savedAt: new Date().toISOString() });
-  if (ev.detail && ev.detail.handled) ev.detail.handled.ok = true;
-});
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const data = new FormData(form);
-  const answers = {};
-  for (const q of MOREA_QUESTIONS) answers[q.id] = data.get(q.id);
+  const form = document.getElementById("assess-form");
+  const TIER_MEANING = {
+    low: "Lower illustrative exposure: AI use looks limited or well bounded in this demo. Still useful to document tools and literacy habits.",
+    moderate: "Moderate illustrative exposure: AI is part of regular work. Literacy measures and clear tool inventory matter more.",
+    elevated: "Higher illustrative exposure: AI may influence decisions about people or sit in a higher-scrutiny context. This demo is not a compliance review — treat the label as a learning signal only."
+  };
 
-  const result = moreaClassify(answers);
-  MoreaStore.setJSON("intake", result);
-  MoreaStore.remove("intake_draft");
+  MOREA_QUESTIONS.forEach((q, qi) => {
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = "Question " + (qi + 1) + " of " + MOREA_QUESTIONS.length;
+    fieldset.appendChild(legend);
 
-  const resultEl = document.getElementById("result");
-  resultEl.style.display = "block";
-  const trackLabel = result.track === "partner_ops" ? "Partner / ops" : "Staff user";
-  const meaning = TIER_MEANING[result.tier] || TIER_MEANING.moderate;
-  resultEl.innerHTML =
-    '<p class="dossier-label">Illustrative exposure classification</p>' +
-    '<div class="stamp stamp-' + result.tier + '">' + result.tierLabel + '</div>' +
-    '<p style="margin-top:18px;">' + meaning + '</p>' +
-    '<p>Your literacy track for the next step: <strong>' + trackLabel + '</strong>.</p>' +
-    '<div class="notice">This classification is a teaching aid for the prototype — not an official risk rating or legal determination.</div>' +
-    '<a class="btn btn-primary" href="/module.html">Continue to literacy module</a>';
+    const label = document.createElement("h3");
+    label.textContent = q.label;
+    fieldset.appendChild(label);
 
-  resultEl.scrollIntoView({ behavior: "smooth" });
-});
+    q.options.forEach((opt) => {
+      const row = document.createElement("label");
+      row.className = "option-row";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = q.id;
+      input.value = opt.value;
+      input.required = true;
+      row.appendChild(input);
+      row.appendChild(document.createTextNode(opt.label));
+      fieldset.appendChild(row);
+    });
+
+    form.appendChild(fieldset);
+  });
+
+  const draft = MoreaStore.getJSON("intake_draft") || MoreaStore.getJSON("intake");
+  if (draft && draft.answers) {
+    MOREA_QUESTIONS.forEach((q) => {
+      const val = draft.answers[q.id];
+      if (!val) return;
+      const input = form.querySelector('input[name="' + q.id + '"][value="' + val + '"]');
+      if (input) input.checked = true;
+    });
+  }
+
+  document.addEventListener("morea:save", function (ev) {
+    const data = new FormData(form);
+    const answers = {};
+    let any = false;
+    for (const q of MOREA_QUESTIONS) {
+      answers[q.id] = data.get(q.id);
+      if (answers[q.id]) any = true;
+    }
+    if (!any) return;
+    MoreaStore.setJSON("intake_draft", { answers: answers, savedAt: new Date().toISOString() });
+    if (ev.detail && ev.detail.handled) ev.detail.handled.ok = true;
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const answers = {};
+    for (const q of MOREA_QUESTIONS) answers[q.id] = data.get(q.id);
+
+    const result = moreaClassify(answers);
+    MoreaStore.setJSON("intake", result);
+    MoreaStore.remove("intake_draft");
+
+    const resultEl = document.getElementById("result");
+    resultEl.style.display = "block";
+    const trackLabel = result.track === "partner_ops" ? "Partner / ops" : "Staff user";
+    const meaning = TIER_MEANING[result.tier] || TIER_MEANING.moderate;
+    resultEl.innerHTML =
+      '<p class="dossier-label">Illustrative exposure classification</p>' +
+      '<div class="stamp stamp-' + result.tier + '">' + result.tierLabel + '</div>' +
+      '<p style="margin-top:18px;">' + meaning + '</p>' +
+      '<p>Your literacy track for the next step: <strong>' + trackLabel + '</strong>.</p>' +
+      '<div class="notice">This classification is a teaching aid for the prototype — not an official risk rating or legal determination.</div>' +
+      '<a class="btn btn-primary" href="/module.html">Continue to literacy module</a>';
+
+    resultEl.scrollIntoView({ behavior: "smooth" });
+  });
+})();
 </script>
 </body>
 </html>

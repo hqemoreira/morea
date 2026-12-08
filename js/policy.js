@@ -106,8 +106,13 @@
     });
   });
 
-  document.addEventListener("morea:save", function (ev) {
+  function persistInclude() {
+    // Overwrites a prior skip so Include → Evidence Pack keeps the draft.
     MoreaStore.setJSON("policy", draft);
+  }
+
+  document.addEventListener("morea:save", function (ev) {
+    persistInclude();
     if (ev.detail && ev.detail.handled) ev.detail.handled.ok = true;
   });
 

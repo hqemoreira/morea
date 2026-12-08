@@ -80,6 +80,14 @@
         link.href = continueHref;
         link.className = "btn btn-primary";
         link.textContent = continueLabel;
+        // Persist step state before leave (e.g. policy Include → register).
+        link.addEventListener("click", function () {
+          document.dispatchEvent(
+            new CustomEvent("morea:save", {
+              detail: { formId: formId, handled: { ok: false } }
+            })
+          );
+        });
         bar.appendChild(link);
       }
     }

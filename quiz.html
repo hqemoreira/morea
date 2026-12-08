@@ -58,104 +58,111 @@
 <script src="/js/flow-nav.js"></script>
 <script src="/js/quiz.js"></script>
 <script>
-const intake = MoreaStore.getJSON("intake");
-if (!intake) {
-  window.location.href = "/inventory.html";
-}
-
-const track = intake.track || MoreaStore.trackFromRole(intake.answers && intake.answers.role);
-const QUIZ = moreaQuizForTrack(track);
-document.getElementById("quiz-title").textContent =
-  track === "partner_ops"
-    ? "Partner / ops — three questions"
-    : "Staff user — three questions";
-
-const form = document.getElementById("quiz-form");
-
-QUIZ.forEach((q, qi) => {
-  const fieldset = document.createElement("fieldset");
-  const legend = document.createElement("legend");
-  legend.textContent = "Question " + (qi + 1) + " of " + QUIZ.length;
-  fieldset.appendChild(legend);
-
-  const label = document.createElement("h3");
-  label.textContent = q.question;
-  fieldset.appendChild(label);
-
-  q.options.forEach((opt) => {
-    const row = document.createElement("label");
-    row.className = "option-row";
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = q.id;
-    input.value = opt.value;
-    input.required = true;
-    row.appendChild(input);
-    row.appendChild(document.createTextNode(opt.label));
-    fieldset.appendChild(row);
-  });
-
-  form.appendChild(fieldset);
-});
-
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const data = new FormData(form);
-  let correctCount = 0;
-  let explainHtml = "";
-
-  QUIZ.forEach((q, i) => {
-    const chosen = data.get(q.id);
-    const correctOpt = q.options.find((o) => o.correct);
-    const ok = chosen === correctOpt.value;
-    if (ok) correctCount++;
-    explainHtml +=
-      '<div class="quiz-explain' + (ok ? "" : " is-wrong") + '">' +
-      "<strong>Q" + (i + 1) + (ok ? " — correct.</strong> " : " — not quite.</strong> ") +
-      (q.explain || "") +
-      "</div>";
-  });
-
-  const quizResult = {
-    score: correctCount,
-    total: QUIZ.length,
-    passed: correctCount === QUIZ.length,
-    track: track,
-    completedAt: new Date().toISOString()
-  };
-  MoreaStore.setJSON("quiz", quizResult);
-
-  const resultEl = document.getElementById("result");
-  resultEl.style.display = "block";
-
-  if (quizResult.passed) {
-    resultEl.innerHTML =
-      '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
-      explainHtml +
-      '<p style="margin-top:16px;">Comprehension confirmed. Policy draft is optional — you can skip it and open the Evidence Pack now.</p>' +
-      '<p style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">' +
-      '<a class="btn btn-primary" href="/policy.html">Continue to policy draft</a>' +
-      '<a class="btn btn-secondary" href="/register.html" id="skip-to-pack">Skip policy · Evidence Pack</a>' +
-      "</p>";
-    var skipPack = document.getElementById("skip-to-pack");
-    if (skipPack) {
-      skipPack.addEventListener("click", function () {
-        MoreaStore.setJSON("policy", {
-          skipped: true,
-          illustrative: true,
-          generatedAt: new Date().toISOString()
-        });
-      });
-    }
-  } else {
-    resultEl.innerHTML =
-      '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
-      explainHtml +
-      '<div class="notice notice-error" style="margin-top:14px;">Review the notes above, then try again so this counts as demonstrated comprehension.</div>' +
-      '<button class="btn btn-secondary" onclick="window.location.reload()">Try again</button>';
+(function () {
+  const intake = MoreaStore.getJSON("intake");
+  if (!intake) {
+    window.location.href = "/inventory.html";
+    return;
   }
-  resultEl.scrollIntoView({ behavior: "smooth" });
-});
+  if (!MoreaStore.getJSON("module")) {
+    window.location.href = "/module.html";
+    return;
+  }
+
+  const track = intake.track || MoreaStore.trackFromRole(intake.answers && intake.answers.role);
+  const QUIZ = moreaQuizForTrack(track);
+  document.getElementById("quiz-title").textContent =
+    track === "partner_ops"
+      ? "Partner / ops — three questions"
+      : "Staff user — three questions";
+
+  const form = document.getElementById("quiz-form");
+
+  QUIZ.forEach((q, qi) => {
+    const fieldset = document.createElement("fieldset");
+    const legend = document.createElement("legend");
+    legend.textContent = "Question " + (qi + 1) + " of " + QUIZ.length;
+    fieldset.appendChild(legend);
+
+    const label = document.createElement("h3");
+    label.textContent = q.question;
+    fieldset.appendChild(label);
+
+    q.options.forEach((opt) => {
+      const row = document.createElement("label");
+      row.className = "option-row";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = q.id;
+      input.value = opt.value;
+      input.required = true;
+      row.appendChild(input);
+      row.appendChild(document.createTextNode(opt.label));
+      fieldset.appendChild(row);
+    });
+
+    form.appendChild(fieldset);
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    let correctCount = 0;
+    let explainHtml = "";
+
+    QUIZ.forEach((q, i) => {
+      const chosen = data.get(q.id);
+      const correctOpt = q.options.find((o) => o.correct);
+      const ok = chosen === correctOpt.value;
+      if (ok) correctCount++;
+      explainHtml +=
+        '<div class="quiz-explain' + (ok ? "" : " is-wrong") + '">' +
+        "<strong>Q" + (i + 1) + (ok ? " — correct.</strong> " : " — not quite.</strong> ") +
+        (q.explain || "") +
+        "</div>";
+    });
+
+    const quizResult = {
+      score: correctCount,
+      total: QUIZ.length,
+      passed: correctCount === QUIZ.length,
+      track: track,
+      completedAt: new Date().toISOString()
+    };
+    MoreaStore.setJSON("quiz", quizResult);
+
+    const resultEl = document.getElementById("result");
+    resultEl.style.display = "block";
+
+    if (quizResult.passed) {
+      resultEl.innerHTML =
+        '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
+        explainHtml +
+        '<p style="margin-top:16px;">Comprehension confirmed. Policy draft is optional — you can skip it and open the Evidence Pack now.</p>' +
+        '<p style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">' +
+        '<a class="btn btn-primary" href="/policy.html">Continue to policy draft</a>' +
+        '<a class="btn btn-secondary" href="/register.html" id="skip-to-pack">Skip policy · Evidence Pack</a>' +
+        "</p>";
+      var skipPack = document.getElementById("skip-to-pack");
+      if (skipPack) {
+        skipPack.addEventListener("click", function () {
+          MoreaStore.setJSON("policy", {
+            skipped: true,
+            illustrative: true,
+            generatedAt: new Date().toISOString()
+          });
+        });
+      }
+    } else {
+      resultEl.innerHTML =
+        '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
+        explainHtml +
+        '<div class="notice notice-error" style="margin-top:14px;">Review the notes above, then try again so this counts as demonstrated comprehension.</div>' +
+        '<button class="btn btn-secondary" onclick="window.location.reload()">Try again</button>';
+    }
+    resultEl.scrollIntoView({ behavior: "smooth" });
+  });
+})();
 </script>
 </body>
 </html>
