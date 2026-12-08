@@ -35,7 +35,7 @@
   <p class="step-where">Step 04 · Quiz</p>
   <h1 id="quiz-title">Three quick questions</h1>
   <p class="step-what">Confirm understanding for your track. Explanations appear after you submit.</p>
-  <p class="step-next">Next: Optional policy draft</p>
+  <p class="step-next">Next: Optional policy draft, or skip straight to the Evidence Pack</p>
   <form id="quiz-form" class="dossier"></form>
   <section id="result" class="dossier" style="display:none; margin-top:24px;"></section>
   <div id="morea-flow-nav" data-back="/module.html" data-form="quiz-form" data-continue-label="Submit answers"></div>
@@ -132,8 +132,21 @@ form.addEventListener("submit", (e) => {
     resultEl.innerHTML =
       '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
       explainHtml +
-      '<p style="margin-top:16px;">Comprehension confirmed. Next: optional policy draft, then your Evidence Pack.</p>' +
-      '<a class="btn btn-primary" href="/policy.html">Continue to policy draft</a>';
+      '<p style="margin-top:16px;">Comprehension confirmed. Policy draft is optional — you can skip it and open the Evidence Pack now.</p>' +
+      '<p style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">' +
+      '<a class="btn btn-primary" href="/policy.html">Continue to policy draft</a>' +
+      '<a class="btn btn-secondary" href="/register.html" id="skip-to-pack">Skip policy · Evidence Pack</a>' +
+      "</p>";
+    var skipPack = document.getElementById("skip-to-pack");
+    if (skipPack) {
+      skipPack.addEventListener("click", function () {
+        MoreaStore.setJSON("policy", {
+          skipped: true,
+          illustrative: true,
+          generatedAt: new Date().toISOString()
+        });
+      });
+    }
   } else {
     resultEl.innerHTML =
       '<p class="dossier-label">Result</p><h2>' + correctCount + " / " + QUIZ.length + " correct</h2>" +
