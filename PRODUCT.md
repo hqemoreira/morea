@@ -26,6 +26,7 @@ Complete the trail (inventory → assess → module → quiz → optional policy
 - Stack: plain HTML/JS + serverless; optional Neon; GroqCloud for module generation (static fallback if unavailable)
 - Live: morea-pack.vercel.app (not morea.vercel.app — third party)
 - Hiring: **secondary** to GRYPS
+- **FOCUS.md:** Portfolio showcase tab #3 (after GRYPS, Triangora). Keep demo-ready; no expansion races past GRYPS depth.
 - Commercial status: non-commercial educational demo
 
 ## Honesty

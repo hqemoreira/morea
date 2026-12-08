@@ -67,16 +67,23 @@
     };
   }
 
-  var policy = buildPolicy(intake.answers && intake.answers.sector, inventory);
-  MoreaStore.setJSON("policy", policy);
+  var existing = MoreaStore.getJSON("policy");
+  var draft = buildPolicy(intake.answers && intake.answers.sector, inventory);
+  // Do not auto-persist on load — Skip must survive Back from register.
+  var policy =
+    existing && !existing.skipped && existing.sections ? existing : draft;
 
   var content = document.getElementById("policy-content");
   var html =
     '<p class="dossier-label">Illustrative only · not legal advice</p>' +
     "<h1>" +
-    escapeHtml(policy.title) +
+    escapeHtml(policy.title || draft.title) +
     "</h1>";
-  policy.sections.forEach(function (s) {
+  if (existing && existing.skipped) {
+    html +=
+      '<p class="faint" style="margin-top:16px;">Policy was skipped for this Evidence Pack. Include a draft below or continue to the pack.</p>';
+  }
+  (policy.sections || draft.sections).forEach(function (s) {
     html +=
       '<div class="dossier" style="margin-top:16px;"><h3>' +
       escapeHtml(s.heading) +
@@ -100,7 +107,7 @@
   });
 
   document.addEventListener("morea:save", function (ev) {
-    MoreaStore.setJSON("policy", policy);
+    MoreaStore.setJSON("policy", draft);
     if (ev.detail && ev.detail.handled) ev.detail.handled.ok = true;
   });
 
